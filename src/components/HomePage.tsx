@@ -63,6 +63,34 @@ export function HomePage({
   const [scanning, setScanning] = useState(false);
   const [detected, setDetected] = useState<DetectedLauncher[]>([]);
   const [jarError, setJarError] = useState<string | null>(null);
+  const [hudModules, setHudModules] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('horizon-hud-modules');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return {
+      fpsBoost: true,
+      keystrokes: true,
+      toggleSprint: true,
+      fullbright: false,
+      freelook: true,
+      coordinates: true,
+    };
+  });
+
+  const toggleHud = (key: string) => {
+    setHudModules((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem('horizon-hud-modules', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const activeIndex = Math.max(
     0,
@@ -423,6 +451,54 @@ export function HomePage({
           <div className="text-xs text-zinc-400 mt-1 font-mono truncate" title={account.uuid}>
             {account.type === 'microsoft' ? 'Microsoft MSA' : 'Offline'} • {account.uuid.slice(0, 12)}…
           </div>
+        </div>
+      </section>
+
+      {/* Client HUD & Performance Modules (Lunar / Dawn style) */}
+      <section className="glass-panel rounded-2xl p-5 space-y-3.5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-semibold text-white text-sm">Client HUD &amp; FPS Modules</h2>
+            <p className="text-xs text-zinc-400">
+              Built-in Lunar / Dawn-style overlays and performance tweaks applied on launch.
+            </p>
+          </div>
+          <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+            {Object.values(hudModules).filter(Boolean).length} Active
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+          {(
+            [
+              ['fpsBoost', 'FPS Boost'],
+              ['keystrokes', 'Keystrokes'],
+              ['toggleSprint', 'Toggle Sprint'],
+              ['fullbright', 'Fullbright'],
+              ['freelook', 'Freelook'],
+              ['coordinates', 'Coordinates'],
+            ] as const
+          ).map(([key, label]) => {
+            const on = Boolean(hudModules[key]);
+            return (
+              <button
+                key={key}
+                onClick={() => toggleHud(key)}
+                className={`px-3 py-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                  on
+                    ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200 shadow-sm shadow-emerald-500/15'
+                    : 'bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.06]'
+                }`}
+              >
+                <span className="truncate">{label}</span>
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    on ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-zinc-600'
+                  }`}
+                />
+              </button>
+            );
+          })}
         </div>
       </section>
 

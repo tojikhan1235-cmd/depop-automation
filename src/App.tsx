@@ -123,9 +123,13 @@ export default function App() {
   };
 
   return (
-    <div className="h-full flex bg-[#0b0d14] text-zinc-100 relative overflow-hidden">
-      {/* Subtle atmospheric background gradients */}
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.08),transparent_50%),radial-gradient(ellipse_at_bottom_left,rgba(99,102,241,0.08),transparent_50%)]" />
+    <div className="h-full flex bg-[#090c12] text-zinc-100 relative overflow-hidden">
+      {/* Blurred atmospheric backdrop so glass panels refract real color & depth */}
+      <div
+        className="pointer-events-none fixed inset-0 bg-cover bg-center scale-110 blur-3xl opacity-30"
+        style={{ backgroundImage: "url('/hero-art.png')" }}
+      />
+      <div className="pointer-events-none fixed inset-0 bg-gradient-to-br from-[#070a10]/80 via-[#0a1018]/75 to-[#06090f]/90" />
 
       <Sidebar
         activeTab={activeTab}
