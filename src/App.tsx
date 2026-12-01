@@ -14,6 +14,7 @@ import { TopBar } from './components/TopBar';
 
 export default function App() {
   const [data, setData] = useState<BootstrapResponse | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
@@ -26,10 +27,13 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     try {
+      setLoadError(null);
       const res = await api.getState();
       setData(res);
     } catch (err) {
-      showToast((err as Error).message);
+      const msg = (err as Error).message;
+      setLoadError(msg);
+      showToast(msg);
     }
   }, []);
 
@@ -44,8 +48,10 @@ export default function App() {
     return () => clearInterval(id);
   }, [data?.state.resources.preparing, refresh]);
 
-  // Live SSE log stream
+  // Live SSE log stream (only open when console is open or game is running)
+  const shouldStreamLogs = consoleOpen || Boolean(data?.process.running);
   useEffect(() => {
+    if (!shouldStreamLogs) return;
     const es = new EventSource('/api/game/logs/stream');
     es.onmessage = (event) => {
       try {
@@ -66,12 +72,20 @@ export default function App() {
       }
     };
     return () => es.close();
-  }, []);
+  }, [shouldStreamLogs]);
 
   if (!data) {
     return (
-      <div className="h-full flex items-center justify-center bg-[#0b0d14] text-zinc-400 text-sm">
-        Loading Horizon Offline Launcher...
+      <div className="h-full flex flex-col items-center justify-center gap-3 bg-[#0b0d14] text-zinc-400 text-sm">
+        <div>{loadError ? `Failed to load: ${loadError}` : 'Loading Horizon Offline Launcher...'}</div>
+        {loadError && (
+          <button
+            onClick={refresh}
+            className="px-4 py-2 rounded-xl glass-btn text-xs font-semibold text-white cursor-pointer"
+          >
+            Retry
+          </button>
+        )}
       </div>
     );
   }
