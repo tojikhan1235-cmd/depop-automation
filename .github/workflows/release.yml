@@ -1,0 +1,45 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install & Build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package Windows & Cross-Platform Archives
+        run: |
+          mkdir -p release-bundle
+          cp -r dist dist-server package.json package-lock.json install.ps1 install.sh README.md LICENSE release-bundle/
+          cd release-bundle
+          zip -r ../Horizon-Offline-Launcher-Windows.zip .
+          tar -czf ../Horizon-Offline-Launcher-Linux-macOS.tar.gz .
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
+          name: Horizon Offline Launcher
+          files: |
+            Horizon-Offline-Launcher-Windows.zip
+            Horizon-Offline-Launcher-Linux-macOS.tar.gz
